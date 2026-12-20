@@ -1160,6 +1160,36 @@ struct CommandProcessorTests {
         }
     }
 
+    // MARK: - Letter case
+
+    @MainActor
+    @Test func commandNamesIgnoreLetterCase() {
+        let processor = CommandProcessor(
+            contextProvider: MockCommandContextProvider(),
+            meshService: MockTransport(),
+            identityManager: MockIdentityManager(MockKeychain())
+        )
+
+        // The suggestion panel lowercases what is typed before matching, so
+        // "/Help" shows the /help row and has to run it too.
+        for spelling in ["/help", "/Help", "/HELP"] {
+            switch processor.process(spelling) {
+            case .success(let message):
+                #expect(message == CommandProcessor.helpText)
+            default:
+                Issue.record("Expected \(spelling) to print the command list")
+            }
+        }
+
+        // An unknown command is still echoed the way it was typed.
+        switch processor.process("/Nope") {
+        case .error(let message):
+            #expect(message.contains("/Nope"))
+        default:
+            Issue.record("Expected unknown command error for /Nope")
+        }
+    }
+
     // MARK: - /pay
 
     @MainActor
